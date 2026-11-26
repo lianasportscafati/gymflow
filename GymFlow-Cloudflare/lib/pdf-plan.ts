@@ -1,7 +1,10 @@
 export type PdfWord = { text: string; x: number; y: number; width: number; page: number };
 export type ImportRow = { week: number; day: string; name: string; muscleGroup: string; sets: number; reps: string; percentage: string; weight: string; notes: string };
 export type ImportDraft = { name: string; weeks: number; rows: ImportRow[]; warnings: string[] };
-export function exerciseKey(name: string) { return name.trim().toLocaleLowerCase("it").replace(/\s+/g, " "); }
+export function exerciseKey(name: string) {
+ const key=name.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\u00AD]/g,"").trim().toLocaleLowerCase("it").replace(/[-‐‑–—]/g," ").replace(/\s+/g," ");
+ return key==="facepull"?"face pull":key;
+}
 const clean = (value: string) => value.replace(/\s+/g, " ").trim();
 const percent = (s: string) => s.match(/(\d+(?:[.,]\d+)?)\s*%/)?.[1].replace(",", ".") ?? "";
 /** Read table coordinates, without pre-filled exercise or athlete data. */

@@ -73,3 +73,46 @@ test("completamento esercizio persistente, reversibile, isolato per settimana e 
  await getDatabase().prepare("UPDATE workout_plans SET archived=1 WHERE id=? AND owner_email=?").bind(planId,user).run();
  assert.equal((await toggle(false)).status,400);assert.equal((await trainingState(id,user)).completed,true);
 });
+
+type LegacyState=TrainingState&{previousSaved:{kg:string;kind:string;weekName:string;dayName:string}|null;currentSavedWeight:{kg:string;kind:string}|null;hasEarlierWeeks:boolean};
+test("Face pull W1/B viene recuperato in W2/B anche dal campo Carico e con nomi giornata diversi",async()=>{
+ const user="face-pull-regression@example.com";
+ const row={week:1,day:"B",name:"Face pull",muscleGroup:"SPALLE",sets:3,reps:"15",percentage:"",weight:"17.4375",notes:""};
+ const rows=[row,{...row,week:2,name:"Face-pull",weight:""},{...row,day:"A",weight:"90"},{...row,day:"A",week:2,weight:""},{...row,day:"C",weight:"75"},{...row,day:"C",week:2,weight:""}];
+ const imported=await importPlan(request("/api/import",{name:"Face pull",weeks:2,rows,warnings:[]},user,"face-pull-regression-key"));
+ assert.equal(imported.status,201);
+ const {planId}=await imported.json() as {planId:number};
+ const db=getDatabase();
+ const all=await db.prepare("SELECT e.id,e.workout_id,w.name AS week_name,wo.name AS day_name FROM exercises e JOIN weeks w ON w.id=e.week JOIN workouts wo ON wo.id=e.workout_id WHERE e.owner_email=? AND w.plan_id=?").bind(user,planId).all<{id:number;workout_id:number;week_name:string;day_name:string}>();
+ const first=all.results.find(e=>e.week_name==="Settimana 1"&&e.day_name==="Allenamento B")!;
+ const second=all.results.find(e=>e.week_name==="Settimana 2"&&e.day_name==="Allenamento B")!;
+ await db.prepare("UPDATE exercises SET weight=? WHERE id=?").bind("17,4375 kg",first.id).run();
+ await db.prepare("UPDATE workouts SET name='B' WHERE id=?").bind(first.workout_id).run();
+ await db.prepare("UPDATE workouts SET name='  ALLENAMENTO   B  ' WHERE id=?").bind(second.workout_id).run();
+ let state=await trainingState(second.id,user) as LegacyState;
+ assert.equal(state.previousSaved?.kg,"17.4375");assert.equal(state.previousSaved?.weekName,"Settimana 1");assert.equal(state.previous.length,0);assert.equal(state.current.length,0);
+ for(const [day,kg] of [["A","90"],["C","75"]]){
+  const target=all.results.find(e=>e.week_name==="Settimana 2"&&e.day_name===`Allenamento ${day}`)!;
+  assert.equal((await trainingState(target.id,user) as LegacyState).previousSaved?.kg,kg);
+ }
+ const initial=await trainingState(first.id,user) as LegacyState;
+ assert.equal(initial.hasEarlierWeeks,false);assert.equal(initial.previousSaved,null);assert.equal(initial.previous.length,0);assert.equal(initial.currentSavedWeight?.kg,"17.4375");
+ const saved=await saveTraining(request("/api/training",{exerciseId:first.id,action:"set",setNumber:1,kg:"19.125",reps:"15",note:""},user));assert.equal(saved.status,200);
+ // Existing snapshots may have older keys and slightly different PDF typography.
+ await db.prepare("UPDATE performed_sets SET exercise_key=?,exercise_name=?,day_name=? WHERE owner_email=? AND exercise_id=?").bind("facepull","Face\u00a0pull","Allenamento B",user,first.id).run();
+ state=await trainingState(second.id,user) as LegacyState;
+ assert.equal(state.previousSaved,null);assert.equal(state.previous[0].kg,"19.125");assert.equal(state.current.length,0);
+ assert.equal((await training(request(`/api/training?exerciseId=${second.id}`,undefined,"outside@example.com"))).status,400);
+});
+test("carichi base e percentuali precedenti sono mostrati senza inventare serie eseguite",async()=>{
+ const user="base-weight-history@example.com",{find}=await progressFixture(user,"base-weight-history-key");
+ const db=getDatabase();
+ await db.prepare("UPDATE exercises SET base_weight='117.5',weight_percentage=62.5,weight='' WHERE id=?").bind(find(1)).run();
+ let state=await trainingState(find(2),user) as LegacyState;
+ assert.equal(state.previousSaved?.kg,"73.4375");assert.equal(state.previousSaved?.kind,"calculated");assert.equal(state.previous.length,0);assert.equal(state.current.length,0);
+ await db.prepare("UPDATE exercises SET base_weight='12.75',weight_percentage=NULL,weight='' WHERE id=?").bind(find(1)).run();
+ state=await trainingState(find(2),user) as LegacyState;
+ assert.equal(state.previousSaved?.kg,"12.75");assert.equal(state.previousSaved?.kind,"base");
+ const other=await progressFixture(user,"separate-scheme-face-key");
+ assert.equal((await trainingState(other.find(2),user) as LegacyState).previousSaved,null);
+});

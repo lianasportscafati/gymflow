@@ -2,22 +2,32 @@ import {getAuthenticatedEmail} from "../../../db";
 import {trainingDatabase} from "../../../lib/training-store";
 import {exerciseKey} from "../../../lib/pdf-plan";
 import {decimal} from "../../../lib/decimal";
+import {matchesExercise,savedWeight} from "../../../lib/training-history";
 export type SetLog={id:number;exercise_id:number;exercise_key:string;exercise_name:string;plan_name:string;week_name:string;day_name:string;set_number:number;kg:string;reps:string;note:string;recorded_at:string};
 async function context(request:Request,id:unknown){
  const owner=getAuthenticatedEmail(request),db=await trainingDatabase(),exerciseId=Number(id);
  if(!Number.isInteger(exerciseId)||exerciseId<1)throw new Error("Esercizio non valido");
- const exercise=await db.prepare(`SELECT e.id,e.name,e.sets,e.week,w.plan_id,w.name AS week_name,w.position,p.name AS plan_name,p.archived,wo.name AS day_name FROM exercises e JOIN weeks w ON w.id=e.week JOIN workout_plans p ON p.id=w.plan_id JOIN workouts wo ON wo.id=e.workout_id WHERE e.id=? AND e.owner_email=? AND w.owner_email=? AND p.owner_email=? AND wo.owner_email=?`).bind(exerciseId,owner,owner,owner,owner).first<{id:number;name:string;sets:number;week:number;plan_id:number;week_name:string;position:number;plan_name:string;day_name:string;archived:number}>();
+ const exercise=await db.prepare(`SELECT e.id,e.name,e.sets,e.week,e.weight,e.base_weight,e.weight_percentage,w.plan_id,w.name AS week_name,w.position,p.name AS plan_name,p.archived,wo.name AS day_name FROM exercises e JOIN weeks w ON w.id=e.week JOIN workout_plans p ON p.id=w.plan_id JOIN workouts wo ON wo.id=e.workout_id WHERE e.id=? AND e.owner_email=? AND w.owner_email=? AND p.owner_email=? AND wo.owner_email=?`).bind(exerciseId,owner,owner,owner,owner).first<{id:number;name:string;sets:number;week:number;weight:string;base_weight:string;weight_percentage:number|null;plan_id:number;week_name:string;position:number;plan_name:string;day_name:string;archived:number}>();
  if(!exercise)throw new Error("Esercizio non trovato");return {owner,db,exercise,key:exerciseKey(exercise.name)};
 }
 export async function GET(request:Request){
  try{
   const {owner,db,exercise,key}=await context(request,new URL(request.url).searchParams.get("exerciseId"));
-  const max=await db.prepare("SELECT kg FROM exercise_maxima WHERE owner_email=? AND exercise_key=?").bind(owner,key).first<{kg:string}>();
+  let max=await db.prepare("SELECT kg FROM exercise_maxima WHERE owner_email=? AND exercise_key=?").bind(owner,key).first<{kg:string}>();
+  if(!max){const maxima=await db.prepare("SELECT exercise_key,kg FROM exercise_maxima WHERE owner_email=?").bind(owner).all<{exercise_key:string;kg:string}>();max=maxima.results.find(m=>exerciseKey(m.exercise_key)===key)??null;}
   const current=await db.prepare("SELECT * FROM performed_sets WHERE owner_email=? AND exercise_id=? ORDER BY set_number").bind(owner,exercise.id).all<SetLog>();
-  const previousWeek=await db.prepare(`SELECT w.id,w.name FROM weeks w WHERE w.owner_email=? AND w.plan_id=? AND w.position<? AND w.name NOT LIKE 'Da assegnare%' AND EXISTS (SELECT 1 FROM performed_sets s WHERE s.owner_email=? AND s.plan_id=w.plan_id AND s.week_id=w.id AND LOWER(TRIM(s.day_name))=LOWER(TRIM(?)) AND s.exercise_key=?) ORDER BY w.position DESC LIMIT 1`).bind(owner,exercise.plan_id,exercise.position,owner,exercise.day_name,key).first<{id:number;name:string}>();
-  const previous=previousWeek?await db.prepare("SELECT * FROM performed_sets WHERE owner_email=? AND plan_id=? AND week_id=? AND LOWER(TRIM(day_name))=LOWER(TRIM(?)) AND exercise_key=? ORDER BY set_number").bind(owner,exercise.plan_id,previousWeek.id,exercise.day_name,key).all<SetLog>():{results:[]};
+  // Match canonical exercise/day names, including records written before normalization.
+  const candidates=await db.prepare(`SELECT s.*,w.name AS source_week_name,w.position AS source_position FROM performed_sets s JOIN weeks w ON w.id=s.week_id AND w.owner_email=s.owner_email AND w.plan_id=s.plan_id WHERE s.owner_email=? AND s.plan_id=? AND w.position<? AND w.name NOT LIKE 'Da assegnare%' ORDER BY w.position DESC,s.set_number,s.recorded_at DESC`).bind(owner,exercise.plan_id,exercise.position).all<SetLog&{week_id:number;source_week_name:string;source_position:number}>();
+  const matched=candidates.results.filter(s=>matchesExercise(s.exercise_name,s.day_name,exercise.name,exercise.day_name));
+  const latest=matched[0];
+  const previous=latest?matched.filter(s=>s.week_id===latest.week_id).sort((a,b)=>a.set_number-b.set_number):[];
+  const savedCandidates=await db.prepare(`SELECT e.id,e.name,e.weight,e.base_weight,e.weight_percentage,w.name AS week_name,w.position,wo.name AS day_name FROM exercises e JOIN weeks w ON w.id=e.week AND w.owner_email=e.owner_email JOIN workouts wo ON wo.id=e.workout_id AND wo.owner_email=e.owner_email AND wo.week_id=w.id WHERE e.owner_email=? AND w.plan_id=? AND w.position<? AND w.name NOT LIKE 'Da assegnare%' ORDER BY w.position DESC,e.position,e.id`).bind(owner,exercise.plan_id,exercise.position).all<{id:number;name:string;weight:string;base_weight:string;weight_percentage:number|null;week_name:string;position:number;day_name:string}>();
+  const savedSource=savedCandidates.results.find(s=>matchesExercise(s.name,s.day_name,exercise.name,exercise.day_name)&&savedWeight(s)!==null);
+  const previousSaved=!previous.length&&savedSource?{...savedWeight(savedSource)!,weekName:savedSource.week_name,dayName:savedSource.day_name}:null;
+  const currentSavedWeight=savedWeight(exercise);
+  const earlier=await db.prepare("SELECT id FROM weeks WHERE owner_email=? AND plan_id=? AND position<? AND name NOT LIKE 'Da assegnare%' LIMIT 1").bind(owner,exercise.plan_id,exercise.position).first<{id:number}>();
   const completion=await db.prepare("SELECT completed FROM exercise_completion WHERE owner_email=? AND exercise_id=?").bind(owner,exercise.id).first<{completed:number}>();
-  return Response.json({max:max?.kg??"",current:current.results,previous:previous.results,previousWeekName:previousWeek?.name??null,completed:completion?.completed===1},{headers:{"cache-control":"no-store"}});
+  return Response.json({max:max?.kg??"",current:current.results,previous,previousWeekName:latest?.source_week_name??previousSaved?.weekName??null,previousSaved,currentSavedWeight,hasEarlierWeeks:!!earlier,completed:completion?.completed===1},{headers:{"cache-control":"no-store"}});
  }catch(e){return Response.json({error:e instanceof Error?e.message:"Errore"},{status:400});}
 }
 export async function POST(request:Request){

@@ -2,7 +2,8 @@
 import {useEffect,useState} from "react";
 import {calculateWeight} from "../lib/weight";
 import type {SetLog} from "./api/training/route";
-type Data={max:string;current:SetLog[];previous:SetLog[];previousWeekName:string|null;completed:boolean};
+type WeightSource={kg:string;kind:"saved"|"calculated"|"base"};
+type Data={max:string;current:SetLog[];previous:SetLog[];previousWeekName:string|null;previousSaved:(WeightSource&{weekName:string;dayName:string})|null;currentSavedWeight:WeightSource|null;hasEarlierWeeks:boolean;completed:boolean};
 export default function TrainingExercise({id,sets,percentage,readOnly}:{id:number;sets:number;percentage:number|null;readOnly:boolean}){
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[max,setMax]=useState(""),[busy,setBusy]=useState(false);
  async function load(){const response=await fetch(`/api/training?exerciseId=${id}`,{cache:"no-store"});const value=await response.json() as Data&{error?:string};if(!response.ok)throw new Error(value.error);setData(value);setMax(value.max);}
@@ -19,18 +20,19 @@ export default function TrainingExercise({id,sets,percentage,readOnly}:{id:numbe
    </label>
    <div className="previous-weight-panel" aria-label="Peso precedente">
     <strong>Peso precedente</strong>
-    {data.previous.length?<><p className="previous-weight-values">{data.previous.map(s=>`Serie ${s.set_number}: ${s.kg.replace(".",",")} kg × ${s.reps}`).join(" · ")}</p><small>Ultima settimana registrata: {data.previousWeekName} · {data.previous[0].day_name}</small></>:<p className="training-hint">Nessun peso registrato nelle settimane precedenti per questo esercizio e giornata.</p>}
+    {data.previous.length?<><p className="previous-weight-values">{data.previous.map(s=>`Serie ${s.set_number}: ${s.kg.replace(".",",")} kg × ${s.reps}`).join(" · ")}</p><small>Pesi realmente registrati · {data.previousWeekName} · {data.previous[0].day_name}</small></>:data.previousSaved?<><p className="previous-weight-values">{data.previousSaved.kg.replace(".",",")} kg</p><small>{data.previousSaved.kind==="calculated"?"Carico calcolato salvato":data.previousSaved.kind==="base"?"Carico base salvato":"Carico salvato nella scheda"} · {data.previousSaved.weekName} · {data.previousSaved.dayName}</small><p className="training-hint">Questo valore proviene dalla scheda; non è una serie eseguita registrata.</p></>:<p className="training-hint">{data.hasEarlierWeeks?"Nessun peso precedente salvato per questo esercizio nella stessa giornata.":"Questa è la prima settimana della scheda: non esiste ancora una settimana precedente."}</p>}
+    {data.currentSavedWeight&&<p className="training-hint">Carico salvato per questa settimana: <strong>{data.currentSavedWeight.kg.replace(".",",")} kg</strong></p>}
    </div>
    <div className="shared-max"><label>Massimale condiviso (kg)<input disabled={busy||readOnly} inputMode="decimal" value={max} onChange={e=>setMax(e.target.value)}/></label>{!readOnly&&<button disabled={busy} className="secondary-button" onClick={()=>void save({action:"max",kg:max}).catch(()=>{})}>Salva massimale</button>}</div>
    {percentage!==null&&<p className="programmed-load">Carico da massimale: {calculateWeight(data.max,percentage)||"imposta il massimale"}</p>}
    <details><summary>Serie realmente eseguite <span>{data.current.length} / {sets}</span></summary>
     <p className="training-hint">Inserisci solo ciò che hai eseguito. Il carico previsto non viene registrato automaticamente.</p>
-    {Array.from({length:sets},(_,i)=><SetForm key={`${id}-${i}-${data.current.find(s=>s.set_number===i+1)?.recorded_at??""}`} index={i+1} old={data.current.find(s=>s.set_number===i+1)} disabled={busy||readOnly} save={save}/>)}
+    {Array.from({length:sets},(_,i)=><SetForm key={`${id}-${i}-${data.current.find(s=>s.set_number===i+1)?.recorded_at??""}`} index={i+1} old={data.current.find(s=>s.set_number===i+1)} disabled={busy||readOnly} previousKg={data.previous.find(s=>s.set_number===i+1)?.kg??data.previous[data.previous.length-1]?.kg??data.previousSaved?.kg} save={save}/>)}
    </details>
   </>}
  </div>;
 }
-function SetForm({index,old,disabled,save}:{index:number;old?:SetLog;disabled:boolean;save:(value:object)=>Promise<void>}){
+function SetForm({index,old,disabled,previousKg,save}:{index:number;old?:SetLog;disabled:boolean;previousKg?:string;save:(value:object)=>Promise<void>}){
  const [kg,setKg]=useState(old?.kg??""),[reps,setReps]=useState(old?.reps??""),[note,setNote]=useState(old?.note??"");
- return <form className="performed-form" onSubmit={e=>{e.preventDefault();void save({action:"set",kg,reps,note,setNumber:index}).catch(()=>{});}}><strong>Serie {index}{old?" · salvata":""}</strong><div className="performed-fields"><label>Kg reali<input required disabled={disabled} inputMode="decimal" value={kg} onChange={e=>setKg(e.target.value)}/></label><label>Ripetizioni / secondi<input required disabled={disabled} inputMode="numeric" value={reps} onChange={e=>setReps(e.target.value)}/></label><label>Nota<input disabled={disabled} value={note} onChange={e=>setNote(e.target.value)}/></label></div><button disabled={disabled} className="secondary-button" type="submit">{old?"Aggiorna serie":"Salva serie"}</button></form>;
+ return <form className="performed-form" onSubmit={e=>{e.preventDefault();void save({action:"set",kg,reps,note,setNumber:index}).catch(()=>{});}}><strong>Serie {index}{old?" · salvata":""}</strong><div className="performed-fields"><label>Kg reali<input required disabled={disabled} inputMode="decimal" value={kg} onChange={e=>setKg(e.target.value)}/></label><label>Ripetizioni / secondi<input required disabled={disabled} inputMode="numeric" value={reps} onChange={e=>setReps(e.target.value)}/></label><label>Nota<input disabled={disabled} value={note} onChange={e=>setNote(e.target.value)}/></label></div>{previousKg&&<button disabled={disabled} className="secondary-button" type="button" onClick={()=>setKg(previousKg)}>Usa peso precedente ({previousKg.replace(".",",")} kg)</button>} <button disabled={disabled} className="secondary-button" type="submit">{old?"Aggiorna serie":"Salva serie"}</button></form>;
 }
