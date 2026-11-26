@@ -1,4 +1,5 @@
 name: Deploy GymFlow to Cloudflare
+# Release: previous recorded weights and per-exercise completion.
 
 on:
   workflow_dispatch:

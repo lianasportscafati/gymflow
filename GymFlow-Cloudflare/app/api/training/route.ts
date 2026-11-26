@@ -14,16 +14,22 @@ export async function GET(request:Request){
   const {owner,db,exercise,key}=await context(request,new URL(request.url).searchParams.get("exerciseId"));
   const max=await db.prepare("SELECT kg FROM exercise_maxima WHERE owner_email=? AND exercise_key=?").bind(owner,key).first<{kg:string}>();
   const current=await db.prepare("SELECT * FROM performed_sets WHERE owner_email=? AND exercise_id=? ORDER BY set_number").bind(owner,exercise.id).all<SetLog>();
-  const previousWeek=await db.prepare("SELECT id FROM weeks WHERE owner_email=? AND plan_id=? AND position<? AND name NOT LIKE 'Da assegnare%' ORDER BY position DESC LIMIT 1").bind(owner,exercise.plan_id,exercise.position).first<{id:number}>();
+  const previousWeek=await db.prepare(`SELECT w.id,w.name FROM weeks w WHERE w.owner_email=? AND w.plan_id=? AND w.position<? AND w.name NOT LIKE 'Da assegnare%' AND EXISTS (SELECT 1 FROM performed_sets s WHERE s.owner_email=? AND s.plan_id=w.plan_id AND s.week_id=w.id AND LOWER(TRIM(s.day_name))=LOWER(TRIM(?)) AND s.exercise_key=?) ORDER BY w.position DESC LIMIT 1`).bind(owner,exercise.plan_id,exercise.position,owner,exercise.day_name,key).first<{id:number;name:string}>();
   const previous=previousWeek?await db.prepare("SELECT * FROM performed_sets WHERE owner_email=? AND plan_id=? AND week_id=? AND LOWER(TRIM(day_name))=LOWER(TRIM(?)) AND exercise_key=? ORDER BY set_number").bind(owner,exercise.plan_id,previousWeek.id,exercise.day_name,key).all<SetLog>():{results:[]};
-  return Response.json({max:max?.kg??"",current:current.results,previous:previous.results},{headers:{"cache-control":"no-store"}});
+  const completion=await db.prepare("SELECT completed FROM exercise_completion WHERE owner_email=? AND exercise_id=?").bind(owner,exercise.id).first<{completed:number}>();
+  return Response.json({max:max?.kg??"",current:current.results,previous:previous.results,previousWeekName:previousWeek?.name??null,completed:completion?.completed===1},{headers:{"cache-control":"no-store"}});
  }catch(e){return Response.json({error:e instanceof Error?e.message:"Errore"},{status:400});}
 }
 export async function POST(request:Request){
  try{
-  const body=await request.json() as {exerciseId:number;action:string;kg:string;setNumber:number;reps:string;note:string};
+  const body=await request.json() as {exerciseId:number;action:string;kg:string;setNumber:number;reps:string;note:string;completed?:boolean};
   const {owner,db,exercise,key}=await context(request,body.exerciseId);
-  if(exercise.archived)throw new Error("Ripristina la scheda per registrare nuove serie");
+  if(exercise.archived)throw new Error("Ripristina la scheda per aggiornare l’allenamento");
+  if(body.action==="complete"){
+   if(typeof body.completed!=="boolean")throw new Error("Stato completamento non valido");
+   await db.prepare("INSERT INTO exercise_completion(owner_email,exercise_id,completed,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner_email,exercise_id) DO UPDATE SET completed=excluded.completed,updated_at=excluded.updated_at").bind(owner,exercise.id,body.completed?1:0,new Date().toISOString()).run();
+   return Response.json({saved:true,completed:body.completed});
+  }
   if(typeof body.kg!=="string")throw new Error("Inserisci i kg");decimal(body.kg);
   const kg=body.kg.trim().replace(",",".");
   if(body.action==="max")await db.prepare("INSERT INTO exercise_maxima(owner_email,exercise_key,kg) VALUES(?,?,?) ON CONFLICT(owner_email,exercise_key) DO UPDATE SET kg=excluded.kg").bind(owner,key,kg).run();

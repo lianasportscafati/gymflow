@@ -16,7 +16,9 @@ Calcolo dei kg con stringhe decimali e BigInt, senza arrotondamento automatico. 
 
 Ogni esercizio mostra il carico da massimale e, separatamente, le serie realmente eseguite. Nessun dato previsto è registrato come eseguito. Aprire “Serie realmente eseguite” e salvare kg, ripetizioni/secondi e nota per ogni serie. Una registrazione per serie di esercizio: aggiornare la serie sostituisce quel valore; non vengono create sessioni multiple nello stesso giorno/settimana.
 
-Lo storico automatico usa la settimana precedente nell'ordine della scheda, stesso nome giornata e stessa chiave esercizio. Non usa altre schede o settimane più lontane se quella precedente è vuota. Non rinominare retroattivamente giorni se si vuole mantenere l'abbinamento automatico. “Storico e backup” mostra anche le registrazioni di schede eliminate o cambiate: i log contengono i nomi e i riferimenti originali e non sono cancellati con le prescrizioni.
+Il riquadro “Peso precedente” mostra le serie realmente registrate nell’ultima settimana precedente che contiene dati per lo stesso esercizio e la stessa giornata della scheda, con il nome della settimana di origine. Se la settimana immediatamente precedente è vuota, risale all’ultima registrata; non mescola giornate o schede differenti. Non rinominare retroattivamente giorni se si vuole mantenere l'abbinamento automatico. “Storico e backup” mostra anche le registrazioni di schede eliminate o cambiate: i log contengono i nomi e i riferimenti originali e non sono cancellati con le prescrizioni.
+
+La spunta “Completato” è indipendente per ogni esercizio della singola settimana. Si salva online, si conserva dopo aggiornamento della pagina e può essere tolta. Non registra automaticamente kg o ripetizioni e non contrassegna le altre settimane o l’intera giornata. Il backup include questi stati.
 
 ## Connessione e dati
 
