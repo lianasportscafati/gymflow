@@ -62,7 +62,7 @@ test("completamento esercizio persistente, reversibile, isolato per settimana e 
  assert.equal((await trainingState(id,user)).completed,false);
  const toggle=(completed:unknown,account=user)=>saveTraining(request("/api/training",{exerciseId:id,action:"complete",completed},account));
  assert.equal((await toggle(true)).status,200);
- let state=await trainingState(id,user);assert.equal(state.completed,true);assert.equal(state.current.length,0);
+ const state=await trainingState(id,user);assert.equal(state.completed,true);assert.equal(state.current.length,0);
  assert.equal((await trainingState(find(2),user)).completed,false);assert.equal((await trainingState(find(1,"B"),user)).completed,false);
  assert.equal((await toggle(false,"unauthorized@example.com")).status,400);assert.equal((await trainingState(id,user)).completed,true);
  assert.equal((await toggle("yes")).status,400);assert.equal((await trainingState(id,user)).completed,true);
