@@ -437,8 +437,7 @@ export default function Home() {
                         <div className="recovery-result"><span>RECUPERO</span><strong>{exercise.recoverySeconds ? `${exercise.recoverySeconds} sec` : "—"}</strong></div>
                         {exercise.baseWeight && exercise.weightPercentage && <div className="percentage-result"><span>{exercise.weightPercentage}% DEL CARICO</span><strong>{calculateWeight(exercise.baseWeight, exercise.weightPercentage)}</strong></div>}
                       </div>
-                      <TrainingExercise id={exercise.id} sets={exercise.sets} percentage={exercise.weightPercentage} readOnly={!!activePlan.archived} />
-                      {exercise.notes && <div className="notes"><span>✎ NOTE DELL’ESERCIZIO</span><p>{exercise.notes}</p></div>}
+                      <TrainingExercise id={exercise.id} sets={exercise.sets} percentage={exercise.weightPercentage} readOnly={!!activePlan.archived} notes={exercise.notes} />
                     </div></article>)}
                     {!activePlan.archived && <button className="add-row" onClick={() => openExercise()}><span>＋</span> Aggiungi esercizio</button>}
                   </div>}

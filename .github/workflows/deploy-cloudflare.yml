@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: match previous exercise weights across day labels and legacy saved loads.
+# Release: swap exercise notes and previous-weight panel positions.
 
 on:
   workflow_dispatch:
