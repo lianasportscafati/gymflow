@@ -58,7 +58,7 @@ test("includes the full editable workout-plan archive flow in the production cli
   assert.match(bundle, /Le mie schede/);
   assert.match(bundle, /Seleziona una Scheda per aprire settimane ed esercizi/);
   assert.match(bundle, /Tutte le schede/);
-  assert.match(pageSource, /availablePlans\.length === 1/);
+  // Plan restoration and the single-plan fallback are exercised in training-selection.test.ts.
   assert.match(pageSource, /activePlans\.length > 1/);
   assert.match(bundle, /Percentuale del carico/);
   assert.match(bundle, /Tempo di recupero \(secondi\)/);

@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Restore selected week and workout on reload, skipping completed entries.
+# Release: Verify selection restoration through behavioral tests and publish resume navigation.
 
 on:
   workflow_dispatch:
