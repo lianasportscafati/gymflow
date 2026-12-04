@@ -6,6 +6,7 @@ import PdfImport from "./pdf-import";
 import PwaControls from "./pwa-controls";
 import TrainingExercise from "./training-exercise";
 import TrainingHistory from "./training-history";
+import ThemeToggle from "./theme-toggle";
 
 type Plan = { id: number; name: string; position: number; archived: boolean; archivedAt: string | null };
 type Week = { id: number; planId: number; name: string; accent: string; position: number; completed: boolean };
@@ -333,7 +334,7 @@ export default function Home() {
         <header className="topbar">
           <div><p className="eyebrow">{activePlan?.archived ? "SCHEDA ARCHIVIATA · SOLA VISUALIZZAZIONE" : "IL MIO ALLENAMENTO"}</p>
             <h1>{activePlan ? `Scheda “${activePlan.name}”` : view === "archive" ? "Archivio schede" : activePlans.length > 1 ? "Le mie schede" : "Crea una nuova scheda"}</h1></div>
-          <button className="primary-button desktop-add" onClick={() => { setPlanName(`Scheda ${plans.length + 1}`); setPlanModal("create"); }}><span>＋</span> Nuova scheda</button>
+          <div className="topbar-actions"><ThemeToggle /><button className="primary-button desktop-add" onClick={() => { setPlanName(`Scheda ${plans.length + 1}`); setPlanModal("create"); }}><span>＋</span> Nuova scheda</button></div>
         </header>
 
         <PwaControls />

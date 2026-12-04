@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Obsidian dark theme with amber accents and green completion states.
+# Release: Light default with persistent accessible sun/moon theme toggle.
 
 on:
   workflow_dispatch:
