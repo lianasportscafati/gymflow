@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Sora, Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-});
+const sora = Sora({ variable: "--font-sora", subsets: ["latin"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "GymFlow — Il mio programma",
   description: "Schede, progressioni e storico allenamenti personali online.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "GymFlow", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "GymFlow", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
@@ -22,12 +21,12 @@ export const metadata: Metadata = {
 
 };
 
-export const viewport = { themeColor: "#191b18", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport = { themeColor: "#0A0B0E", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="it">
-      <body className={manrope.variable}>{children}</body>
+      <body className={`${sora.variable} ${geist.variable} ${mono.variable}`}>{children}</body>
     </html>
   );
 }

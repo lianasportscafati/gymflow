@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: swap exercise notes and previous-weight panel positions.
+# Release: Obsidian dark theme with amber accents and green completion states.
 
 on:
   workflow_dispatch:
