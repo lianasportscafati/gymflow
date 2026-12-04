@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { calculateWeight } from "../lib/weight";
+import { parseSelection, restoreSelection, selectionKey } from "../lib/training-selection";
 import PdfImport from "./pdf-import";
 import PwaControls from "./pwa-controls";
 import TrainingExercise from "./training-exercise";
@@ -73,10 +74,13 @@ export default function Home() {
       const data = await response.json() as ApiData;
       if (!response.ok) throw new Error(data.error || "Errore nel caricamento");
       setPlans(data.plans); setWeeks(data.weeks); setWorkouts(data.workouts); setExercises(data.exercises);
-      const availablePlans = data.plans.filter((plan: Plan) => !plan.archived);
-      const first = availablePlans.length === 1 ? availablePlans[0] : undefined;
-      setActivePlanId(first?.id ?? null);
-      setView("program");
+      let stored: string | null = null;
+      try { stored = localStorage.getItem(selectionKey); } catch { /* Storage may be disabled. */ }
+      const restored = restoreSelection(data.plans, data.weeks, data.workouts, parseSelection(stored));
+      setActivePlanId(restored.planId);
+      setActiveWeekId(restored.weekId);
+      setActiveWorkoutId(restored.workoutId);
+      setView(data.plans.find((plan) => plan.id === restored.planId)?.archived ? "archive" : "program");
     } catch (cause) {
       setError(cause instanceof DOMException && cause.name === "AbortError"
         ? "Il caricamento sta impiegando troppo tempo. Riprova."
@@ -98,10 +102,10 @@ export default function Home() {
   const activePlan = plans.find((plan) => plan.id === activePlanId) ?? null;
   const planWeeks = useMemo(() => weeks.filter((week) => week.planId === activePlanId)
     .sort((a, b) => a.position - b.position), [weeks, activePlanId]);
-  const activeWeek = planWeeks.find((week) => week.id === activeWeekId) ?? planWeeks[0] ?? null;
+  const activeWeek = planWeeks.find((week) => week.id === activeWeekId) ?? planWeeks.find((week) => !week.completed) ?? planWeeks[0] ?? null;
   const weekWorkouts = useMemo(() => workouts.filter((workout) => workout.weekId === activeWeek?.id)
     .sort((a, b) => a.position - b.position), [workouts, activeWeek]);
-  const activeWorkout = weekWorkouts.find((workout) => workout.id === activeWorkoutId) ?? weekWorkouts[0] ?? null;
+  const activeWorkout = weekWorkouts.find((workout) => workout.id === activeWorkoutId) ?? weekWorkouts.find((workout) => !workout.completed) ?? weekWorkouts[0] ?? null;
   const workoutExercises = useMemo(() => exercises.filter((item) => item.workoutId === activeWorkout?.id)
     .sort((a, b) => a.position - b.position), [exercises, activeWorkout]);
   const isWeekExpanded = activeWeek ? (weekExpanded[activeWeek.id] ?? !activeWeek.completed) : true;
@@ -113,9 +117,21 @@ export default function Home() {
   const copyTargetWorkouts = useMemo(() => workouts.filter((workout) => workout.weekId === copyTargetWeekId)
     .sort((a, b) => a.position - b.position), [workouts, copyTargetWeekId]);
 
+  const selectedWeekId = activeWeek?.id ?? null;
+  const selectedWorkoutId = activeWorkout?.id ?? null;
+  useEffect(() => {
+    if (loading || activePlanId === null) return;
+    try {
+      localStorage.setItem(selectionKey, JSON.stringify({
+        planId: activePlanId, weekId: selectedWeekId, workoutId: selectedWorkoutId,
+      }));
+    } catch { /* Navigation remains usable without persistent storage. */ }
+  }, [loading, activePlanId, selectedWeekId, selectedWorkoutId]);
+
   const selectPlan = (plan?: Plan) => {
     if (!plan) return;
     setActivePlanId(plan.id);
+    setActiveWeekId(null); setActiveWorkoutId(null);
     setView(plan.archived ? "archive" : "program");
     setError("");
   };
@@ -199,6 +215,7 @@ export default function Home() {
     try {
       const data = await api(`/api/weeks/${activeWeek.id}`, "PUT", { completed: !activeWeek.completed });
       setWeeks((current) => current.map((week) => week.id === data.week.id ? data.week : week));
+      setActiveWeekId(data.week.id);
       setWeekExpanded((current) => ({ ...current, [data.week.id]: !data.week.completed }));
       setToast(data.week.completed ? "Settimana completata" : "Settimana riaperta");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Errore"); }
@@ -245,6 +262,7 @@ export default function Home() {
     try {
       const data = await api(`/api/workouts/${activeWorkout.id}`, "PUT", { completed: !activeWorkout.completed });
       setWorkouts((current) => current.map((workout) => workout.id === data.workout.id ? data.workout : workout));
+      setActiveWorkoutId(data.workout.id);
       setWorkoutExpanded((current) => ({ ...current, [data.workout.id]: !data.workout.completed }));
       setToast(data.workout.completed ? "Allenamento completato" : "Allenamento riaperto");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Errore"); }

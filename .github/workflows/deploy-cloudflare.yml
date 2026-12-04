@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Collapse completed weeks and workouts with accessible reopen controls.
+# Release: Restore selected week and workout on reload, skipping completed entries.
 
 on:
   workflow_dispatch:
