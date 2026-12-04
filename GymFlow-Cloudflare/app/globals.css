@@ -826,7 +826,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid v
 .card-actions button:hover,.secondary-button:hover,.workout-heading button:hover,.week-heading-actions button:hover { background:#272329; border-color:rgba(255,168,0,.32); color:var(--amber-text); }
 .notes { background:#2B2116; border:1px solid #93601C; border-left:5px solid #FFA800; border-radius:14px; padding:18px 20px; margin-top:20px; overflow-wrap:anywhere; }
 .notes span { color:#FFD28C; font-family:var(--font-geist),sans-serif; font-size:13px; font-weight:750; letter-spacing:.04em; line-height:1.4; margin-bottom:10px; }
-.notes p { color:#FFF4E5; font-size:17px; font-weight:550; line-height:1.7; }
+.notes p { color:#FFF4E5; font-size:16px; font-weight:550; line-height:1.7; }
 .previous-weight-panel { background:var(--panel); border:1px solid var(--line); border-left:3px solid #FF8A00; border-radius:12px; margin:16px 0 0; }
 .previous-weight-panel>strong { color:var(--amber-text); }
 .previous-weight-panel small { color:var(--muted); }
@@ -977,5 +977,5 @@ input:focus,textarea:focus,select:focus { border-color:#FF8A00; box-shadow:0 0 0
 
 @media(max-width:850px) {
   .notes { padding:16px; }
-  .notes p { font-size:18px; }
+  .notes p { font-size:16px; }
 }

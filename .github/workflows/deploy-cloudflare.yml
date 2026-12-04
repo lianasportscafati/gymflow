@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Improve exercise note prominence, font size and contrast in both themes.
+# Release: Set exercise note text to 16px on desktop and mobile.
 
 on:
   workflow_dispatch:
