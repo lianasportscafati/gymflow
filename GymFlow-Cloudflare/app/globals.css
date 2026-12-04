@@ -824,9 +824,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid v
 .week-heading-actions button,.week-heading-actions .week-complete-button { background:var(--panel); border-color:var(--line); color:var(--ink); border-radius:12px; }
 .card-actions button.copy,.add-row span { color:var(--amber-text); }
 .card-actions button:hover,.secondary-button:hover,.workout-heading button:hover,.week-heading-actions button:hover { background:#272329; border-color:rgba(255,168,0,.32); color:var(--amber-text); }
-.notes { background:rgba(255,168,0,.055); border:1px solid rgba(255,168,0,.16); border-left:3px solid #FDA600; border-radius:12px; }
-.notes span { color:var(--amber-text); font-size:11px; }
-.notes p { color:var(--ink); font-size:14px; font-weight:400; }
+.notes { background:#2B2116; border:1px solid #93601C; border-left:5px solid #FFA800; border-radius:14px; padding:18px 20px; margin-top:20px; overflow-wrap:anywhere; }
+.notes span { color:#FFD28C; font-family:var(--font-geist),sans-serif; font-size:13px; font-weight:750; letter-spacing:.04em; line-height:1.4; margin-bottom:10px; }
+.notes p { color:#FFF4E5; font-size:17px; font-weight:550; line-height:1.7; }
 .previous-weight-panel { background:var(--panel); border:1px solid var(--line); border-left:3px solid #FF8A00; border-radius:12px; margin:16px 0 0; }
 .previous-weight-panel>strong { color:var(--amber-text); }
 .previous-weight-panel small { color:var(--muted); }
@@ -910,7 +910,9 @@ input:focus,textarea:focus,select:focus { border-color:#FF8A00; box-shadow:0 0 0
 :root:not([data-theme="dark"]) .summary-card:not(.featured),
 :root:not([data-theme="dark"]) .exercise-card { box-shadow:0 4px 20px rgba(30,41,59,.035); }
 :root:not([data-theme="dark"]) .exercise-index { background:#FAFBFD; }
-:root:not([data-theme="dark"]) .notes { background:#FFF7E9; border-color:#F0D9B6; border-left-color:#FDA600; }
+:root:not([data-theme="dark"]) .notes { background:#FFF0CF; border-color:#D99418; border-left-color:#D47A00; }
+:root:not([data-theme="dark"]) .notes span { color:#744200; }
+:root:not([data-theme="dark"]) .notes p { color:#322308; }
 :root:not([data-theme="dark"]) .exercise-completion.is-completed,
 :root:not([data-theme="dark"]) .workout-complete-button.completed,
 :root:not([data-theme="dark"]) .week-heading-actions .week-complete-button.completed,
@@ -972,3 +974,8 @@ input:focus,textarea:focus,select:focus { border-color:#FF8A00; box-shadow:0 0 0
 .section-disclosure small { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.25); border-radius:999px; color:#55DEB2; font-family:var(--font-geist),sans-serif; font-size:12px; font-weight:600; letter-spacing:0; padding:3px 9px; }
 :root:not([data-theme="dark"]) .section-disclosure small { background:#E5F6EF; color:#086344; }
 .section-heading .section-disclosure:hover,.workout-heading .section-disclosure:hover { background:transparent; color:var(--amber-text); }
+
+@media(max-width:850px) {
+  .notes { padding:16px; }
+  .notes p { font-size:18px; }
+}

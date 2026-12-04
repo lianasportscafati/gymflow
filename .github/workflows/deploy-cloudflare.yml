@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Verify selection restoration through behavioral tests and publish resume navigation.
+# Release: Improve exercise note prominence, font size and contrast in both themes.
 
 on:
   workflow_dispatch:
