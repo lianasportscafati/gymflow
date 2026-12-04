@@ -958,3 +958,17 @@ input:focus,textarea:focus,select:focus { border-color:#FF8A00; box-shadow:0 0 0
  .theme-toggle span { display:none; }
  .topbar-actions { gap:0; }
 }
+
+/* Completed weeks and workouts remain available as expandable sections. */
+.collapsible-content[hidden] { display:none !important; }
+.section-heading .section-disclosure,
+.workout-heading .section-disclosure {
+ align-items:center; display:flex; flex-wrap:wrap; gap:10px; background:transparent;
+ border:0; border-radius:8px; color:var(--ink); cursor:pointer; font:inherit;
+ font-weight:inherit; letter-spacing:inherit; min-height:44px; padding:4px 0; text-align:left;
+}
+.section-disclosure svg { width:20px; height:20px; flex-shrink:0; transition:transform .18s ease; }
+.section-disclosure[aria-expanded="false"] svg { transform:rotate(-90deg); }
+.section-disclosure small { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.25); border-radius:999px; color:#55DEB2; font-family:var(--font-geist),sans-serif; font-size:12px; font-weight:600; letter-spacing:0; padding:3px 9px; }
+:root:not([data-theme="dark"]) .section-disclosure small { background:#E5F6EF; color:#086344; }
+.section-heading .section-disclosure:hover,.workout-heading .section-disclosure:hover { background:transparent; color:var(--amber-text); }

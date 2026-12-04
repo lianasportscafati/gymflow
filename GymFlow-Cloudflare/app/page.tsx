@@ -27,6 +27,9 @@ const dateLabel = (value: string | null) =>
   value ? new Intl.DateTimeFormat("it-IT", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(value)) : "—";
 
 export default function Home() {
+  const [weekExpanded, setWeekExpanded] = useState<Record<number, boolean>>({});
+  const [workoutExpanded, setWorkoutExpanded] = useState<Record<number, boolean>>({});
+  const [updatingWeekId, setUpdatingWeekId] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pdfImport, setPdfImport] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -101,6 +104,8 @@ export default function Home() {
   const activeWorkout = weekWorkouts.find((workout) => workout.id === activeWorkoutId) ?? weekWorkouts[0] ?? null;
   const workoutExercises = useMemo(() => exercises.filter((item) => item.workoutId === activeWorkout?.id)
     .sort((a, b) => a.position - b.position), [exercises, activeWorkout]);
+  const isWeekExpanded = activeWeek ? (weekExpanded[activeWeek.id] ?? !activeWeek.completed) : true;
+  const isWorkoutExpanded = activeWorkout ? (workoutExpanded[activeWorkout.id] ?? !activeWorkout.completed) : true;
   const planExerciseCount = exercises.filter((item) => planWeeks.some((week) => week.id === item.week)).length;
   const planSets = exercises.filter((item) => planWeeks.some((week) => week.id === item.week))
     .reduce((sum, item) => sum + item.sets, 0);
@@ -189,12 +194,15 @@ export default function Home() {
     finally { setSaving(false); }
   };
   const toggleWeek = async () => {
-    if (!activeWeek) return;
+    if (!activeWeek || updatingWeekId !== null) return;
+    setUpdatingWeekId(activeWeek.id); setError("");
     try {
       const data = await api(`/api/weeks/${activeWeek.id}`, "PUT", { completed: !activeWeek.completed });
       setWeeks((current) => current.map((week) => week.id === data.week.id ? data.week : week));
+      setWeekExpanded((current) => ({ ...current, [data.week.id]: !data.week.completed }));
       setToast(data.week.completed ? "Settimana completata" : "Settimana riaperta");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Errore"); }
+    finally { setUpdatingWeekId(null); }
   };
   const deleteWeek = async () => {
     if (!activeWeek) return; setSaving(true);
@@ -237,6 +245,7 @@ export default function Home() {
     try {
       const data = await api(`/api/workouts/${activeWorkout.id}`, "PUT", { completed: !activeWorkout.completed });
       setWorkouts((current) => current.map((workout) => workout.id === data.workout.id ? data.workout : workout));
+      setWorkoutExpanded((current) => ({ ...current, [data.workout.id]: !data.workout.completed }));
       setToast(data.workout.completed ? "Allenamento completato" : "Allenamento riaperto");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Errore"); }
     finally { setUpdatingWorkoutId(null); }
@@ -411,21 +420,23 @@ export default function Home() {
               <button className="mobile-week-add" onClick={() => { setWeekName(`Settimana ${planWeeks.length + 1}`); setWeekModal("create"); }}>＋</button>
             </div>
             <section className={`week-section ${activeWeek?.completed ? "completed" : ""}`}>
-              <div className="section-heading"><div><span className="section-accent" style={{ backgroundColor: activeWeek?.accent ?? "#c8ff5a" }} /><div><p>{activePlan.archived ? "NELLA SCHEDA ARCHIVIATA" : "SETTIMANA SELEZIONATA"}</p><h2>{activeWeek?.name ?? "Nessuna settimana"}</h2></div></div>
+              <div className="section-heading"><div><span className="section-accent" style={{ backgroundColor: activeWeek?.accent ?? "#c8ff5a" }} /><div><p>{activePlan.archived ? "NELLA SCHEDA ARCHIVIATA" : "SETTIMANA SELEZIONATA"}</p><h2>{activeWeek ? <button type="button" className="section-disclosure" aria-expanded={isWeekExpanded} aria-controls={`week-content-${activeWeek.id}`} onClick={() => setWeekExpanded((current) => ({ ...current, [activeWeek.id]: !isWeekExpanded }))}><span>{activeWeek.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>{activeWeek.completed && <small>Completata</small>}</button> : "Nessuna settimana"}</h2></div></div>
                 {activeWeek && !activePlan.archived && <div className="week-heading-actions">
-                  <label className={`week-complete-button ${activeWeek.completed ? "completed" : ""}`}><input type="checkbox" checked={activeWeek.completed} onChange={() => void toggleWeek()} /> Completata</label>
+                  <label className={`week-complete-button ${activeWeek.completed ? "completed" : ""}`}><input type="checkbox" checked={activeWeek.completed} disabled={updatingWeekId === activeWeek.id} onChange={() => void toggleWeek()} /> Completata</label>
                   <button onClick={() => { setWeekName(activeWeek.name); setWeekModal("rename"); }}>Rinomina</button>
                   <button className="delete-week" onClick={() => setConfirm("delete-week")}>Elimina</button>
                 </div>}
               </div>
+              <div id={activeWeek ? `week-content-${activeWeek.id}` : undefined} className="collapsible-content" hidden={!isWeekExpanded}>
               {activeWeek && <div className="workout-tabs" role="tablist" aria-label={`Allenamenti di ${activeWeek.name}`}>
                 {weekWorkouts.map((workout) => <button className={`${activeWorkout?.id === workout.id ? "active" : ""} ${workout.completed ? "completed" : ""}`} key={workout.id} onClick={() => setActiveWorkoutId(workout.id)} role="tab">{workout.completed ? "✓ " : ""}{workout.name}</button>)}
                 {!activePlan.archived && <button className="workout-add" onClick={() => { setWorkoutName(`Allenamento ${String.fromCharCode(65 + weekWorkouts.length)}`); setWorkoutModal("create"); }}>＋ Allenamento</button>}
               </div>}
               {activeWorkout && <div className="workout-heading">
-                <div><p className="eyebrow">ALLENAMENTO SELEZIONATO</p><h3>{activeWorkout.name}</h3></div>
+                <div><p className="eyebrow">ALLENAMENTO SELEZIONATO</p><h3><button type="button" className="section-disclosure" aria-expanded={isWorkoutExpanded} aria-controls={`workout-content-${activeWorkout.id}`} onClick={() => setWorkoutExpanded((current) => ({ ...current, [activeWorkout.id]: !isWorkoutExpanded }))}><span>{activeWorkout.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>{activeWorkout.completed && <small>Completato</small>}</button></h3></div>
                 {!activePlan.archived && <div><label className={`workout-complete-button ${activeWorkout.completed ? "completed" : ""}`}><input aria-label={`Contrassegna ${activeWorkout.name} come completato`} checked={activeWorkout.completed} disabled={updatingWorkoutId === activeWorkout.id} onChange={() => void toggleWorkoutCompleted()} type="checkbox" />{updatingWorkoutId === activeWorkout.id ? "Salvataggio…" : "Completato"}</label><button onClick={() => { setWorkoutName(activeWorkout.name); setWorkoutModal("rename"); }}>Rinomina</button><button className="delete-week" onClick={() => setConfirm("delete-workout")}>Elimina</button></div>}
               </div>}
+              <div id={activeWorkout ? `workout-content-${activeWorkout.id}` : undefined} className="collapsible-content" hidden={!!activeWorkout && !isWorkoutExpanded}>
               {!activeWeek ? <div className="state-card empty"><h3>{activePlan.archived ? "Scheda senza settimane" : "Aggiungi una settimana"}</h3><p>Questa scheda è pronta per essere organizzata.</p>{!activePlan.archived && <button className="primary-button" onClick={() => { setWeekName("Settimana 1"); setWeekModal("create"); }}>Aggiungi settimana</button>}</div>
                 : !activeWorkout ? <div className="state-card empty"><h3>Nessun allenamento</h3><p>{activePlan.archived ? "Questa settimana non contiene allenamenti." : "Crea Allenamento A, Allenamento B o tutti quelli che ti servono."}</p>{!activePlan.archived && <button className="primary-button" onClick={() => { setWorkoutName("Allenamento A"); setWorkoutModal("create"); }}>Crea Allenamento A</button>}</div>
                 : !workoutExercises.length ? <div className="state-card empty"><h3>{activeWorkout.name} è vuoto</h3><p>{activePlan.archived ? "Non contiene esercizi." : "Aggiungi il primo esercizio."}</p>{!activePlan.archived && <button className="primary-button" onClick={() => openExercise()}>Aggiungi esercizio</button>}</div>
@@ -442,11 +453,13 @@ export default function Home() {
                     </div></article>)}
                     {!activePlan.archived && <button className="add-row" onClick={() => openExercise()}><span>＋</span> Aggiungi esercizio</button>}
                   </div>}
+              </div>
+              </div>
             </section>
           </>
         )}
       </section>
-      {activeWorkout && !activePlan?.archived && <button className="floating-add" aria-label="Nuovo esercizio" onClick={() => openExercise()}>＋</button>}
+      {activeWorkout && isWeekExpanded && isWorkoutExpanded && !activePlan?.archived && <button className="floating-add" aria-label="Nuovo esercizio" onClick={() => openExercise()}>＋</button>}
       {toast && <div className="toast" role="status">{toast}</div>}
 
       {historyOpen && <TrainingHistory close={() => setHistoryOpen(false)} />}

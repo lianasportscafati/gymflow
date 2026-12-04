@@ -1,5 +1,5 @@
 name: Deploy GymFlow to Cloudflare
-# Release: Light default with persistent accessible sun/moon theme toggle.
+# Release: Collapse completed weeks and workouts with accessible reopen controls.
 
 on:
   workflow_dispatch:
