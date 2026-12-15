@@ -1102,3 +1102,7 @@ h1, h2, h3, .topbar h1, .section-heading h2, .brand { font-weight: 900; letter-s
 /* Progress and inputs */
 input, textarea, select { border-radius: 12px; }
 :root:not([data-theme="dark"]) input, :root:not([data-theme="dark"]) select, :root:not([data-theme="dark"]) textarea { border: 2px solid var(--edge); }
+
+/* Spacing: keep exercise notes clear of the shared-max block below */
+.notes { margin-top: 22px; margin-bottom: 30px; }
+.training-exercise .shared-max { margin-top: 20px; gap: 16px; }
