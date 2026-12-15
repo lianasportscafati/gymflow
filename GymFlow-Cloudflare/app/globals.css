@@ -979,3 +979,126 @@ input:focus,textarea:focus,select:focus { border-color:#FF8A00; box-shadow:0 0 0
   .notes { padding:16px; }
   .notes p { font-size:16px; }
 }
+
+/* ===== Pouch-inspired theme: bold, playful, sticker-like ===== */
+:root:not([data-theme="dark"]) {
+  --ink: #111111;
+  --muted: #6B6B6B;
+  --line: #E4DDCF;
+  --paper: #F3EEE4;
+  --white: #FFFFFF;
+  --lime: #FFD23F;
+  --edge: #111111;
+  --pop: 3px 3px 0 #111111;
+  --accent: #FF6B2C;
+  --blue: #3D6BFF;
+}
+:root[data-theme="dark"] {
+  --ink: #F5F5F0;
+  --muted: #A8A8A8;
+  --line: #2A2A2A;
+  --paper: #0B0B0B;
+  --white: #171717;
+  --lime: #FFD23F;
+  --edge: #2C2C2C;
+  --pop: 0 0 0 transparent;
+  --accent: #FF6B2C;
+  --blue: #3D6BFF;
+}
+
+body { font-weight: 500; }
+h1, h2, h3, .topbar h1, .section-heading h2, .brand { font-weight: 900; letter-spacing: -.04em; }
+.brand { font-size: 19px; }
+
+/* Sidebar */
+:root:not([data-theme="dark"]) .sidebar { background: #FFFFFF; border-right: 2px solid var(--edge); }
+:root[data-theme="dark"] .sidebar { background: #0B0B0B; border-right: 2px solid var(--edge); }
+.nav-item { font-weight: 800; border: 2px solid transparent; }
+.nav-item:hover { border-color: var(--edge); }
+.nav-item.active, .nav-item.selected, .archive-link.selected {
+  background: var(--lime) !important;
+  border-color: var(--edge);
+  box-shadow: var(--pop);
+  color: #111 !important;
+}
+.nav-item.selected::before { display: none; }
+.nav-icon, .account-icon { color: #111; }
+.sidebar-tip { background: var(--blue); border: 2px solid var(--edge); border-radius: 18px; box-shadow: var(--pop); }
+.sidebar-tip > span { color: #FFD23F; }
+.sidebar-tip p { color: #FFFFFF; }
+.sidebar-tip strong { color: #FFFFFF; }
+.account-panel { border: 2px solid var(--edge); border-radius: 18px; background: var(--white); }
+.logout-button { border: 2px solid var(--edge); border-radius: 999px; font-weight: 800; color: var(--ink); background: var(--white); }
+.logout-button:hover { background: var(--accent); color: #111; }
+
+/* Headings and summary */
+.topbar h1 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1; }
+.eyebrow { font-weight: 900; letter-spacing: .12em; }
+.summary-card,.exercise-card,.archive-card,.plan-toolbar,.active-plan-picker,.state-card {
+  border: 2px solid var(--edge);
+  border-radius: 22px;
+  box-shadow: var(--pop);
+}
+:root[data-theme="dark"] .summary-card,:root[data-theme="dark"] .exercise-card,:root[data-theme="dark"] .archive-card { box-shadow: none; }
+.summary-card { background: var(--white); }
+.summary-card.featured { background: var(--accent); border-color: var(--edge); color: #111; }
+.summary-card strong, .metrics strong, .weight-calculation strong {
+  font-family: var(--font-geist), Arial, sans-serif;
+  font-weight: 900;
+}
+.featured .summary-label, .featured small { color: #111; }
+.summary-card strong { font-size: 40px; }
+
+/* Cards: hover lift like a sticker */
+.exercise-card:hover, .archive-card:hover, .archive-card.selected, .active-plan-card:hover {
+  border-color: var(--edge);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #111111;
+}
+:root[data-theme="dark"] .exercise-card:hover, :root[data-theme="dark"] .archive-card:hover { box-shadow: none; transform: none; }
+
+/* Section markers and week dots: coloured accents */
+.section-accent, .archive-accent, .week-dot { background: var(--blue) !important; border: 1px solid var(--edge); }
+.week-check { background: var(--lime); color: #111; border: 1.5px solid var(--edge); }
+.week-section.completed .section-accent { background: #22C55E !important; }
+
+/* Buttons: pill-shaped, chunky */
+.primary-button {
+  background: var(--accent);
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  color: #111;
+  font-weight: 900;
+  box-shadow: var(--pop);
+}
+.primary-button:hover { background: var(--lime); color: #111; transform: translate(-1px, -1px); }
+.primary-button span { color: #111; }
+.card-actions button, .close-button, .secondary-button, .workout-heading button, .workout-complete-button,
+.week-heading-actions button, .week-heading-actions .week-complete-button {
+  background: var(--white);
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 800;
+}
+.card-actions button:hover, .secondary-button:hover, .workout-heading button:hover, .week-heading-actions button:hover {
+  background: var(--lime);
+  border-color: var(--edge);
+  color: #111;
+}
+.card-actions button.copy, .add-row span { color: var(--ink); }
+
+/* Notes: yellow sticky note */
+.notes {
+  background: var(--lime);
+  border: 2px solid var(--edge);
+  border-left: 2px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--pop);
+  color: #111;
+}
+.notes p, .notes * { color: #111; }
+
+/* Progress and inputs */
+input, textarea, select { border-radius: 12px; }
+:root:not([data-theme="dark"]) input, :root:not([data-theme="dark"]) select, :root:not([data-theme="dark"]) textarea { border: 2px solid var(--edge); }
