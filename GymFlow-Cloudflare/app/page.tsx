@@ -462,12 +462,13 @@ export default function Home() {
                     <div className="exercise-index">{String(index + 1).padStart(2, "0")}</div><div className="exercise-main">
                       <div className="exercise-title-row"><div><span className="muscle-tag">{exercise.muscleGroup || "ALLENAMENTO"}</span><h3>{exercise.name}</h3></div>
                         {!activePlan.archived && <div className="card-actions"><button className="copy" aria-label={`Copia ${exercise.name} in un’altra settimana`} title="Copia in un’altra settimana" onClick={() => openCopyExercise(exercise)}>⧉</button><button aria-label={`Modifica ${exercise.name}`} onClick={() => openExercise(exercise)}>✎</button><button className="delete" aria-label={`Elimina ${exercise.name}`} onClick={() => { setDeleteExerciseId(exercise.id); setConfirm("delete-exercise"); }}>×</button></div>}</div>
+                      <TrainingExercise id={exercise.id} sets={exercise.sets} percentage={exercise.weightPercentage} readOnly={!!activePlan.archived} notes={exercise.notes}>
                       <div className="metrics"><div><span>SERIE</span><strong>{exercise.sets}</strong></div><div><span>RIPETIZIONI</span><strong>{exercise.reps}</strong></div>
                         <div><span>{exercise.baseWeight ? "CARICO BASE" : "CARICO"}</span><strong>{exercise.baseWeight ? `${exercise.baseWeight} kg` : exercise.weight || "—"}</strong></div>
                         <div className="recovery-result"><span>RECUPERO</span><strong>{exercise.recoverySeconds ? `${exercise.recoverySeconds} sec` : "—"}</strong></div>
                         {exercise.baseWeight && exercise.weightPercentage && <div className="percentage-result"><span>{exercise.weightPercentage}% DEL CARICO</span><strong>{calculateWeight(exercise.baseWeight, exercise.weightPercentage)}</strong></div>}
                       </div>
-                      <TrainingExercise id={exercise.id} sets={exercise.sets} percentage={exercise.weightPercentage} readOnly={!!activePlan.archived} notes={exercise.notes} />
+                      </TrainingExercise>
                     </div></article>)}
                     {!activePlan.archived && <button className="add-row" onClick={() => openExercise()}><span>＋</span> Aggiungi esercizio</button>}
                   </div>}
